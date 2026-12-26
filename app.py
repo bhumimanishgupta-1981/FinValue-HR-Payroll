@@ -337,7 +337,7 @@ class PayrollApp(tk.Tk):
         emp_id=self.pay_tree.item(sel[0],"values")[0]
         year,month=int(self.p_year.get()),int(self.p_month.get())
         with db() as c:
-            r=c.execute("""SELECT p.*,e.name,e.department,e.designation,e.bank_account,e.ifsc
+            r=c.execute("""SELECT p.*,e.name,e.department,e.designation,e.doj,e.bank_account,e.ifsc
                 FROM payroll p JOIN employees e ON e.emp_id=p.emp_id
                 WHERE p.emp_id=? AND p.year=? AND p.month=?""",(emp_id,year,month)).fetchone()
         if not r: messagebox.showerror("Not found","Payroll row not found.");return
@@ -345,11 +345,12 @@ class PayrollApp(tk.Tk):
                                            filetypes=[("HTML payslip","*.html")])
         if not path:return
         html=f"""<!doctype html><html><head><meta charset="utf-8"><title>Payslip</title>
-        <style>body{{font-family:Arial;margin:40px;color:#17263b}}h1{{color:#14243A}}
+        <style>@page{{size:A4;margin:15mm}}body{{font-family:Arial;margin:40px;color:#17263b;max-width:800px}}h1{{color:#14243A}}
         table{{border-collapse:collapse;width:100%;margin-top:24px}}td,th{{border:1px solid #ccd5df;padding:12px;text-align:left}}
         .muted{{color:#667}}</style></head><body><h1>FinValue HR & Payroll</h1><h2>Salary Slip - {month:02d}/{year}</h2>
         <p><b>Employee:</b> {r['name']} &nbsp; <b>ID:</b> {r['emp_id']}</p>
         <p><b>Department:</b> {r['department'] or ''} &nbsp; <b>Designation:</b> {r['designation'] or ''}</p>
+        <p><b>Date of Joining:</b> {r['doj'] or 'Not entered'}</p>
         <table><tr><th>Payable days</th><td>{r['payable_days']} / {r['calendar_days']}</td></tr>
         <tr><th>Gross payable</th><td>INR {r['gross']:.2f}</td></tr>
         <tr><th>Employee PF</th><td>INR {r['employee_pf']:.2f}</td></tr>
@@ -361,7 +362,9 @@ class PayrollApp(tk.Tk):
         <p class="muted">Illustrative assumptions only. Verify applicable statutory rules and wage definitions before payment.</p>
         </body></html>"""
         with open(path,"w",encoding="utf-8") as f:f.write(html)
-        messagebox.showinfo("Exported",f"Payslip saved:\n{path}\nOpen it in a browser and print to PDF if required.")
+        import webbrowser
+        webbrowser.open("file://" + os.path.abspath(path))
+        messagebox.showinfo("Payslip ready",f"Individual payslip saved and opened:\n{path}\nIn the browser press Ctrl+P and choose Save as PDF or Print.")
 
     def backup(self):
         if not os.path.exists(DB_PATH):
