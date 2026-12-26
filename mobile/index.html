@@ -57,26 +57,32 @@ function renderEmployees(){const q=(document.getElementById("search").value||"")
 function resetEmployeeForm(){["empId","empName","empDept","empGross"].forEach(id=>document.getElementById(id).value="");document.getElementById("empId").disabled=false;document.getElementById("formTitle").textContent="Add New Employee";document.getElementById("cancelEdit").style.display="none"}
 function editEmployee(id){if(!document.getElementById("admin").classList.contains("active"))return;const p=people.find(x=>x[0]===id);if(!p)return;document.getElementById("empId").value=p[0];document.getElementById("empId").disabled=true;document.getElementById("empName").value=p[1];document.getElementById("empDept").value=p[2];document.getElementById("empGross").value=p[3];document.getElementById("formTitle").textContent="Edit Employee · "+id;document.getElementById("cancelEdit").style.display="inline-block"}
 function saveEmployee(){
- if(!document.getElementById("admin").classList.contains("active")){alert("Only HR/Admin can manage employee records.");return}
- const id=document.getElementById("empId").value.trim().toUpperCase();
- const name=document.getElementById("empName").value.trim();
- const dept=document.getElementById("empDept").value.trim();
- const raw=document.getElementById("empGross").value.trim().replace(/[₹,]/g,"").replace(/\s/g,"");
- const gross=raw===""?NaN:Number(raw);
- if(!id||!name||!dept||!Number.isFinite(gross)||gross<=0){
-  alert("Employee ID, Employee Name, Department aur valid Monthly Gross bharna zaroori hai. Salary example: 18000.");return;
- }
+ const getValue=(id)=>{const el=document.getElementById(id);return el?String(el.value??"").trim():""};
+ if(!document.getElementById("admin")?.classList.contains("active")){alert("Only HR/Admin can manage employee records.");return}
+ const id=getValue("empId").toUpperCase();
+ const name=getValue("empName");
+ const dept=getValue("empDept");
+ const salaryText=getValue("empGross");
+ const normalizedSalary=salaryText.replace(/[₹,\\s]/g,"").replace(/[^0-9.]/g,"");
+ const gross=normalizedSalary===""?NaN:Number(normalizedSalary);
+ const missing=[];
+ if(!id)missing.push("Employee ID");
+ if(!name)missing.push("Employee Name");
+ if(!dept)missing.push("Department dropdown");
+ if(!Number.isFinite(gross)||gross<=0)missing.push("Monthly Gross salary (example 18000)");
+ if(missing.length){alert("Please complete these fields:\\n\\n"+missing.join("\\n"));return}
  const idInput=document.getElementById("empId");
- const editing=idInput.disabled;
- const i=people.findIndex(p=>p[0]===id);
- if(i>=0&&!editing){alert("Yeh Employee ID pehle se maujood hai. Naya Employee ID dijiye.");return}
- if(editing&&i<0){alert("Edit ke liye employee record nahi mila. Form reset karke dobara try karein.");return}
+ const editing=!!idInput?.disabled;
+ const i=people.findIndex(p=>String(p[0]).toUpperCase()===id);
+ if(i>=0&&!editing){alert("Employee ID "+id+" already exists. Please enter a new ID.");return}
+ if(editing&&i<0){alert("Employee record for editing was not found. Please cancel and try again.");return}
  if(editing){people[i]=[id,name,dept,gross]}
  else{people.push([id,name,dept,gross]);attendance.push({id,status:"Present"})}
  persistDemoData();
  resetEmployeeForm();renderEmployees();renderAttendance();renderPayroll();fillSelects();
- document.getElementById("total").textContent=people.length;
- alert("Employee save ho gaya. Yeh data isi mobile/browser mein rahega.");
+ const total=document.getElementById("total");if(total)total.textContent=people.length;
+ const count=document.getElementById("employeeCount");if(count)count.textContent="("+people.length+" records)";
+ alert("Employee saved successfully in this browser demo.");
 }
 function removeEmployee(id){
  if(!document.getElementById("admin").classList.contains("active"))return;
