@@ -16,8 +16,21 @@
 <p class="hint">DEMO DATA ONLY. All names, salaries and attendance entries are fictional sample records. This preview does not save data to a server and has no real login, payroll processing or employee database. Never enter actual employee, bank, salary, UAN, Aadhaar or password details here.</p>
 </main>
 <script>
-const people=[["FV001","Rahul Kumar","HR Operations",42000],["FV002","Priya Sharma","Finance",38000],["FV003","Amit Verma","Accounts",36000],["FV004","Neha Singh","Operations",34000],["FV005","Rohit Gupta","Technology",48000],["FV006","Pooja Mishra","HR Operations",32000],["FV007","Vikas Yadav","Sales",31000],["FV008","Anjali Srivastava","Finance",39000],["FV009","Sandeep Kumar","Operations",30000],["FV010","Shweta Agarwal","Accounts",35000],["FV011","Karan Mehta","Technology",52000],["FV012","Ritu Pandey","HR Operations",33000],["FV013","Deepak Tiwari","Sales",29000],["FV014","Simran Kaur","Finance",37000],["FV015","Manoj Patel","Operations",28000],["FV016","Kavita Joshi","Accounts",34000],["FV017","Arun Saxena","Technology",45000],["FV018","Nisha Rai","HR Operations",31500],["FV019","Gaurav Jain","Sales",32500],["FV020","Meena Das","Finance",35500],["FV021","Abhishek Roy","Operations",30500],["FV022","Isha Kapoor","Accounts",20500],["FV023","Rakesh Soni","Technology",19500],["FV024","Tanya Bose","Sales",21000]];
+let people=[["FV001","Rahul Kumar","HR Operations",42000],["FV002","Priya Sharma","Finance",38000],["FV003","Amit Verma","Accounts",36000],["FV004","Neha Singh","Operations",34000],["FV005","Rohit Gupta","Technology",48000],["FV006","Pooja Mishra","HR Operations",32000],["FV007","Vikas Yadav","Sales",31000],["FV008","Anjali Srivastava","Finance",39000],["FV009","Sandeep Kumar","Operations",30000],["FV010","Shweta Agarwal","Accounts",35000],["FV011","Karan Mehta","Technology",52000],["FV012","Ritu Pandey","HR Operations",33000],["FV013","Deepak Tiwari","Sales",29000],["FV014","Simran Kaur","Finance",37000],["FV015","Manoj Patel","Operations",28000],["FV016","Kavita Joshi","Accounts",34000],["FV017","Arun Saxena","Technology",45000],["FV018","Nisha Rai","HR Operations",31500],["FV019","Gaurav Jain","Sales",32500],["FV020","Meena Das","Finance",35500],["FV021","Abhishek Roy","Operations",30500],["FV022","Isha Kapoor","Accounts",20500],["FV023","Rakesh Soni","Technology",19500],["FV024","Tanya Bose","Sales",21000]];
 let attendance=people.map((p,i)=>({id:p[0],status:i<21?"Present":i===21?"Paid Leave":i===22?"Paid Leave":"Absent"}));
+try{
+ const saved=JSON.parse(localStorage.getItem("finvalue_demo_people")||"null");
+ const savedAttendance=JSON.parse(localStorage.getItem("finvalue_demo_attendance")||"null");
+ if(Array.isArray(saved)&&saved.every(p=>Array.isArray(p)&&p.length>=4)) people=saved;
+ if(Array.isArray(savedAttendance)) attendance=savedAttendance;
+}catch(e){console.warn("Saved demo data could not be read",e)}
+function persistDemoData(){
+ try{
+  localStorage.setItem("finvalue_demo_people",JSON.stringify(people));
+  localStorage.setItem("finvalue_demo_attendance",JSON.stringify(attendance));
+ }catch(e){alert("This browser could not save the demo data. Please check browser storage settings.");}
+}
+
 function money(n){return "₹"+Math.round(n).toLocaleString("en-IN")}
 function salaryBreakdown(p){const gross=p[3],basic=gross*.5,pfWage=Math.min(basic,15000),pfEmployee=pfWage*.12,pfEmployer=pfWage*.13,esiEligible=gross<=21000,esiEmployee=esiEligible?gross*.0075:0,esiEmployer=esiEligible?gross*.0325:0,other=0;return {gross,basic,pfEmployee,esiEmployee,other,net:gross-pfEmployee-esiEmployee-other,pfEmployer,esiEmployer,esiEligible}}
 function show(id,b){document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));document.getElementById(id).classList.add("active");document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active")}
@@ -37,14 +50,42 @@ function renderPayroll(){
  document.getElementById("payRows").innerHTML=people.map(p=>{const s=salaryBreakdown(p);return '<tr><td>'+p[1]+'</td><td>'+money(s.gross)+'</td><td>'+money(s.pfEmployee)+'</td><td>'+(s.esiEligible?money(s.esiEmployee):"₹0 (NA)") +'</td><td>'+money(s.other)+'</td><td class="pay">'+money(s.net)+'</td><td>'+money(s.pfEmployer)+'</td><td>'+(s.esiEligible?money(s.esiEmployer):"₹0 (NA)") +'</td></tr>'}).join("");
 }
 function fillSelects(){["attEmployee","slipEmployee"].forEach(id=>document.getElementById(id).innerHTML=people.map(p=>'<option value="'+p[0]+'">'+p[0]+' · '+p[1]+'</option>').join(""))}
-function saveAttendance(){const id=document.getElementById("attEmployee").value;const status=document.getElementById("attStatus").value;attendance.find(a=>a.id===id).status=status;renderAttendance();document.getElementById("attMessage").textContent="Demo update applied for "+id+". It is temporary and will reset on reload."}
+function saveAttendance(){const id=document.getElementById("attEmployee").value;const status=document.getElementById("attStatus").value;const row=attendance.find(a=>a.id===id);if(!row){alert("Please select an employee.");return}row.status=status;persistDemoData();renderAttendance();document.getElementById("attMessage").textContent="Attendance saved in this browser for "+id+"."}
 function showPayslip(){const id=document.getElementById("slipEmployee").value;const p=people.find(x=>x[0]===id);const s=salaryBreakdown(p);document.getElementById("payslip").innerHTML='<div class="card" style="margin-top:12px" id="printSlip"><b>FinValue Advisors · Sample Payslip</b><p>'+p[1]+' ('+p[0]+')<br>December 2026</p><div class="item"><span>Gross salary</span><b>'+money(s.gross)+'</b></div><div class="item"><span>Basic (assumed 50%)</span><b>'+money(s.basic)+'</b></div><div class="item"><span>Employee PF</span><b>'+money(s.pfEmployee)+'</b></div><div class="item"><span>Employee ESIC</span><b>'+(s.esiEligible?money(s.esiEmployee):"₹0 (Not applicable: gross above ₹21,000)") +'</b></div><div class="item"><span>Other deductions</span><b>'+money(s.other)+'</b></div><div class="item"><span>Net salary</span><b>'+money(s.net)+'</b></div><div class="item"><span>Employer PF (company cost)</span><b>'+money(s.pfEmployer)+'</b></div><div class="item"><span>Employer ESIC (company cost)</span><b>'+(s.esiEligible?money(s.esiEmployer):"₹0 (Not applicable)") +'</b></div><p class="muted">Demo assumptions only: Basic = 50% of gross; PF = 12% employee and 13% employer on PF wages capped at ₹15,000; ESIC applies in this demo only where gross is ₹21,000 or less. Verify applicable wage definitions and statutory rules before live payroll.</p><button class="secondary" onclick="window.print()">Print / Save PDF</button></div>'}
 
 function renderEmployees(){const q=(document.getElementById("search").value||"").toLowerCase();document.getElementById("employeeCount").textContent="("+people.length+" demo records)";const admin=document.getElementById("admin").classList.contains("active");document.getElementById("employeeRows").innerHTML=people.filter(p=>p.join(" ").toLowerCase().includes(q)).map(p=>'<tr><td>'+p[0]+'</td><td>'+p[1]+'</td><td>'+p[2]+'</td><td><span class="pill">Active</span></td><td>'+(admin?'<button class="smallbtn" onclick="editEmployee(\''+p[0]+'\')">Edit</button> <button class="smallbtn danger" onclick="removeEmployee(\''+p[0]+'\')">Remove</button>':'View only')+'</td></tr>').join("")}
 function resetEmployeeForm(){["empId","empName","empDept","empGross"].forEach(id=>document.getElementById(id).value="");document.getElementById("empId").disabled=false;document.getElementById("formTitle").textContent="Add New Employee";document.getElementById("cancelEdit").style.display="none"}
 function editEmployee(id){if(!document.getElementById("admin").classList.contains("active"))return;const p=people.find(x=>x[0]===id);if(!p)return;document.getElementById("empId").value=p[0];document.getElementById("empId").disabled=true;document.getElementById("empName").value=p[1];document.getElementById("empDept").value=p[2];document.getElementById("empGross").value=p[3];document.getElementById("formTitle").textContent="Edit Employee · "+id;document.getElementById("cancelEdit").style.display="inline-block"}
-function saveEmployee(){if(!document.getElementById("admin").classList.contains("active")){alert("Only HR/Admin can manage employee records.");return}const id=document.getElementById("empId").value.trim().toUpperCase(),name=document.getElementById("empName").value.trim(),dept=document.getElementById("empDept").value.trim(),raw=document.getElementById("empGross").value.trim().replace(/[₹,\\s]/g,""),gross=raw===""?NaN:Number(raw);if(!id||!name||!dept||!Number.isFinite(gross)||gross<=0){alert("Please check Employee ID, Name, Department and Monthly Gross. Salary must be a number greater than zero, e.g. 18000.");return}const i=people.findIndex(p=>p[0]===id);if(i>=0){if(!document.getElementById("empId").disabled){alert("Employee ID already exists. Please use a new ID.");return}people[i]=[id,name,dept,gross]}else{people.push([id,name,dept,gross]);attendance.push({id,status:"Present"})}resetEmployeeForm();renderEmployees();renderAttendance();renderPayroll();fillSelects();document.getElementById("total").textContent=people.length;alert("Employee saved in this demo session.")}
-function removeEmployee(id){if(!document.getElementById("admin").classList.contains("active"))return;if(!confirm("Remove "+id+" from this demo list?"))return;const i=people.findIndex(p=>p[0]===id);if(i>=0)people.splice(i,1);attendance=attendance.filter(a=>a.id!==id);renderEmployees();renderAttendance();renderPayroll();fillSelects();document.getElementById("total").textContent=people.length}
+function saveEmployee(){
+ if(!document.getElementById("admin").classList.contains("active")){alert("Only HR/Admin can manage employee records.");return}
+ const id=document.getElementById("empId").value.trim().toUpperCase();
+ const name=document.getElementById("empName").value.trim();
+ const dept=document.getElementById("empDept").value.trim();
+ const raw=document.getElementById("empGross").value.trim().replace(/[₹,\\s]/g,"");
+ const gross=raw===""?NaN:Number(raw);
+ if(!id||!name||!dept||!Number.isFinite(gross)||gross<=0){
+  alert("Employee ID, Employee Name, Department aur valid Monthly Gross bharna zaroori hai. Salary example: 18000.");return;
+ }
+ const idInput=document.getElementById("empId");
+ const editing=idInput.disabled;
+ const i=people.findIndex(p=>p[0]===id);
+ if(i>=0&&!editing){alert("Yeh Employee ID pehle se maujood hai. Naya Employee ID dijiye.");return}
+ if(editing&&i<0){alert("Edit ke liye employee record nahi mila. Form reset karke dobara try karein.");return}
+ if(editing){people[i]=[id,name,dept,gross]}
+ else{people.push([id,name,dept,gross]);attendance.push({id,status:"Present"})}
+ persistDemoData();
+ resetEmployeeForm();renderEmployees();renderAttendance();renderPayroll();fillSelects();
+ document.getElementById("total").textContent=people.length;
+ alert("Employee save ho gaya. Yeh data isi mobile/browser mein rahega.");
+}
+function removeEmployee(id){
+ if(!document.getElementById("admin").classList.contains("active"))return;
+ if(!confirm("Remove "+id+" from this demo list?"))return;
+ people=people.filter(p=>p[0]!==id);
+ attendance=attendance.filter(a=>a.id!==id);
+ persistDemoData();renderEmployees();renderAttendance();renderPayroll();fillSelects();
+ document.getElementById("total").textContent=people.length;
+}
 function renderPayroll(){const all=people.map(p=>salaryBreakdown(p)),eligible=all.filter(s=>s.esiEligible);document.getElementById("esiCount").textContent=eligible.length;document.getElementById("esiNotEligible").textContent=people.length-eligible.length;document.getElementById("esiEmployeeTotal").textContent=money(eligible.reduce((a,s)=>a+s.esiEmployee,0));document.getElementById("esiEmployerTotal").textContent=money(eligible.reduce((a,s)=>a+s.esiEmployer,0));document.getElementById("payRows").innerHTML=people.map(p=>{const s=salaryBreakdown(p);return `<tr><td>${p[1]}</td><td>${money(s.gross)}</td><td>${money(s.pfEmployee)}</td><td>${s.esiEligible?money(s.esiEmployee):"₹0 (NA)"}</td><td>${money(s.other)}</td><td class="pay">${money(s.net)}</td><td>${money(s.pfEmployer)}</td><td>${s.esiEligible?money(s.esiEmployer):"₹0 (NA)"}</td></tr>`}).join("")}
 
 renderEmployees();renderAttendance();renderPayroll();fillSelects();
