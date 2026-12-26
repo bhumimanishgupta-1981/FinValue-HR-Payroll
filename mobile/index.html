@@ -61,7 +61,7 @@ function saveEmployee(){
  const id=document.getElementById("empId").value.trim().toUpperCase();
  const name=document.getElementById("empName").value.trim();
  const dept=document.getElementById("empDept").value.trim();
- const raw=document.getElementById("empGross").value.trim().replace(/[₹,]/g,"").replace(/\\s/g,"");
+ const raw=document.getElementById("empGross").value.trim().replace(/[₹,]/g,"").replace(/\s/g,"");
  const gross=raw===""?NaN:Number(raw);
  if(!id||!name||!dept||!Number.isFinite(gross)||gross<=0){
   alert("Employee ID, Employee Name, Department aur valid Monthly Gross bharna zaroori hai. Salary example: 18000.");return;
