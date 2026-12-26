@@ -52,6 +52,7 @@ class PayrollApp(tk.Tk):
         self.style.configure("TNotebook.Tab", padding=(18, 10), font=("Segoe UI", 10, "bold"))
         self.style.configure("Treeview", rowheight=28, font=("Segoe UI", 9))
         self.style.configure("Treeview.Heading", font=("Segoe UI", 9, "bold"))
+        self.editing_emp_id = None
         self.build_ui()
         self.refresh_all()
 
@@ -104,7 +105,11 @@ class PayrollApp(tk.Tk):
         row1 = ttk.Frame(self.employee_tab); row1.pack(fill="x", pady=(10, 0))
         self.eid = self.field(row1, "Employee ID")
         self.ename = self.field(row1, "Full name")
-        self.dept = self.field(row1, "Department")
+        dept_box = ttk.Frame(row1); dept_box.pack(side="left", padx=(0, 12), pady=5)
+        ttk.Label(dept_box, text="Department").pack(anchor="w")
+        self.dept = ttk.Combobox(dept_box, width=16, state="readonly",
+            values=["HR Operations","Finance","Accounts","Operations","Technology","Sales","Administration","Other"])
+        self.dept.pack()
         self.designation = self.field(row1, "Designation")
         row2 = ttk.Frame(self.employee_tab); row2.pack(fill="x")
         self.doj = self.field(row2, "Date of joining (YYYY-MM-DD)")
@@ -123,32 +128,46 @@ class PayrollApp(tk.Tk):
         self.employee_tree.bind("<<TreeviewSelect>>", self.select_employee)
 
     def clear_employee(self):
-        for e in (self.eid,self.ename,self.dept,self.designation,self.doj,self.salary,self.bank,self.ifsc):
+        self.editing_emp_id = None
+        for e in (self.eid,self.ename,self.designation,self.doj,self.salary,self.bank,self.ifsc):
             e.delete(0,"end")
+        self.dept.set("")
+        self.eid.configure(state="normal")
         self.salary.insert(0,"0")
 
     def save_employee(self):
-        emp_id, name = self.eid.get().strip(), self.ename.get().strip()
-        if not emp_id or not name:
-            messagebox.showwarning("Required", "Employee ID and full name are required."); return
+        emp_id, name = self.eid.get().strip().upper(), self.ename.get().strip()
+        department = self.dept.get().strip()
+        if not emp_id or not name or not department:
+            messagebox.showwarning("Required", "Employee ID, full name and Department are required."); return
+        raw_salary = self.salary.get().strip().replace("₹", "").replace(",", "").replace(" ", "")
         try:
-            salary = float(self.salary.get() or 0)
-            if salary < 0: raise ValueError()
+            salary = float(raw_salary or "0")
+            if salary <= 0: raise ValueError()
         except ValueError:
-            messagebox.showwarning("Invalid salary", "Enter a valid non-negative monthly gross salary."); return
+            messagebox.showwarning("Invalid salary", "Enter a valid monthly gross salary greater than zero, e.g. 18000."); return
+        if self.editing_emp_id is None:
+            with db() as c:
+                exists = c.execute("SELECT 1 FROM employees WHERE emp_id=?", (emp_id,)).fetchone()
+            if exists:
+                messagebox.showwarning("Duplicate Employee ID", "This Employee ID already exists. Select the employee from the list to edit it, or enter a new ID."); return
+        elif emp_id != self.editing_emp_id:
+            messagebox.showwarning("Employee ID", "Employee ID cannot be changed while editing."); return
         try:
             with db() as c:
-                c.execute("""INSERT INTO employees
-                    (emp_id,name,department,designation,doj,monthly_gross,bank_account,ifsc,active)
-                    VALUES (?,?,?,?,?,?,?,?,1)
-                    ON CONFLICT(emp_id) DO UPDATE SET name=excluded.name,
-                    department=excluded.department,designation=excluded.designation,
-                    doj=excluded.doj,monthly_gross=excluded.monthly_gross,
-                    bank_account=excluded.bank_account,ifsc=excluded.ifsc,active=1""",
-                    (emp_id,name,self.dept.get().strip(),self.designation.get().strip(),
-                     self.doj.get().strip(),salary,self.bank.get().strip(),self.ifsc.get().strip()))
+                if self.editing_emp_id is None:
+                    c.execute("""INSERT INTO employees
+                        (emp_id,name,department,designation,doj,monthly_gross,bank_account,ifsc,active)
+                        VALUES (?,?,?,?,?,?,?,?,1)""",
+                        (emp_id,name,department,self.designation.get().strip(),
+                         self.doj.get().strip(),salary,self.bank.get().strip(),self.ifsc.get().strip()))
+                else:
+                    c.execute("""UPDATE employees SET name=?,department=?,designation=?,doj=?,
+                        monthly_gross=?,bank_account=?,ifsc=?,active=1 WHERE emp_id=?""",
+                        (name,department,self.designation.get().strip(),self.doj.get().strip(),
+                         salary,self.bank.get().strip(),self.ifsc.get().strip(),self.editing_emp_id))
             self.refresh_all(); self.clear_employee()
-            messagebox.showinfo("Saved", "Employee record saved.")
+            messagebox.showinfo("Saved", "Employee record saved successfully.")
         except sqlite3.Error as ex:
             messagebox.showerror("Database error", str(ex))
 
@@ -159,9 +178,12 @@ class PayrollApp(tk.Tk):
         with db() as c: r=c.execute("SELECT * FROM employees WHERE emp_id=?",(vals[0],)).fetchone()
         if r:
             self.clear_employee()
+            self.editing_emp_id = r["emp_id"]
+            self.eid.configure(state="normal")
             for e,v in zip((self.eid,self.ename,self.dept,self.designation,self.doj,self.salary,self.bank,self.ifsc),
                 (r["emp_id"],r["name"],r["department"],r["designation"],r["doj"],r["monthly_gross"],r["bank_account"],r["ifsc"])):
-                e.delete(0,"end"); e.insert(0,str(v or ""))
+                if isinstance(e, ttk.Combobox): e.set(str(v or ""))
+                else: e.delete(0,"end"); e.insert(0,str(v or ""))
 
     def deactivate_employee(self):
         sel=self.employee_tree.selection()
