@@ -278,7 +278,7 @@ class PayrollApp(tk.Tk):
                 pf_wage=min(round(gross*0.50,2),15000.0)
                 employee_pf=round(pf_wage*0.12,2)
                 employer_pf=round(pf_wage*0.13,2)
-                esi_eligible=gross<=21000
+                esi_eligible=float(e["monthly_gross"])<=21000
                 employee_esi=round(gross*0.0075,2) if esi_eligible else 0.0
                 employer_esi=round(gross*0.0325,2) if esi_eligible else 0.0
                 net=round(gross-deductions-employee_pf-employee_esi,2)
@@ -381,7 +381,7 @@ class PayrollApp(tk.Tk):
             f"{r['gross']:.2f}",f"{r['employee_pf']:.2f}",f"{r['employee_esi']:.2f}",
             f"{r['deductions']:.2f}",f"{r['net']:.2f}",f"{r['employer_pf']:.2f}",f"{r['employer_esi']:.2f}"))
         with db() as conn:
-            summary=conn.execute("SELECT COUNT(*) eligible,COALESCE(SUM(employee_esi),0) emp,COALESCE(SUM(employer_esi),0) empr FROM payroll WHERE year=? AND month=? AND gross<=21000",(year,month)).fetchone()
+            summary=conn.execute("SELECT COUNT(*) eligible,COALESCE(SUM(employee_esi),0) emp,COALESCE(SUM(employer_esi),0) empr FROM payroll p JOIN employees e ON e.emp_id=p.emp_id WHERE p.year=? AND p.month=? AND e.monthly_gross<=21000",(year,month)).fetchone()
             active=conn.execute("SELECT COUNT(*) FROM employees WHERE active=1").fetchone()[0]
         self.esi_summary.config(text=f"ESIC eligible: {summary['eligible']} | Not eligible: {active-summary['eligible']} | Employee ESIC: ₹{summary['emp']:.2f} | Employer ESIC: ₹{summary['empr']:.2f}")
         self.refresh_monthly_attendance()
