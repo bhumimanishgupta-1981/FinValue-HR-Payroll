@@ -1,0 +1,37 @@
+name: Build Windows App
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app.py"
+      - ".github/workflows/build-windows.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Python syntax
+        run: python -m py_compile app.py
+
+      - name: Build Windows desktop app
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          pyinstaller --noconfirm --clean --windowed --onedir --name "FinValue HR & Payroll" app.py
+
+      - name: Upload Windows app
+        uses: actions/upload-artifact@v4
+        with:
+          name: FinValue-HR-Payroll-Windows
+          path: "dist/FinValue HR & Payroll/"
+          if-no-files-found: error
