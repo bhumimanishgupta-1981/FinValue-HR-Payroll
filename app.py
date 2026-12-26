@@ -33,6 +33,9 @@ def db():
         deductions REAL NOT NULL DEFAULT 0, net REAL NOT NULL,
         UNIQUE(emp_id, year, month),
         FOREIGN KEY(emp_id) REFERENCES employees(emp_id))""")
+    payroll_cols={r["name"] for r in conn.execute("PRAGMA table_info(payroll)").fetchall()}
+    for col, definition in {"employee_pf":"REAL NOT NULL DEFAULT 0","employee_esi":"REAL NOT NULL DEFAULT 0","employer_pf":"REAL NOT NULL DEFAULT 0","employer_esi":"REAL NOT NULL DEFAULT 0"}.items():
+        if col not in payroll_cols: conn.execute("ALTER TABLE payroll ADD COLUMN {} {}".format(col,definition))
     conn.commit()
     return conn
 
@@ -64,11 +67,14 @@ class PayrollApp(tk.Tk):
         self.employee_tab = ttk.Frame(self.tabs, padding=14)
         self.attendance_tab = ttk.Frame(self.tabs, padding=14)
         self.payroll_tab = ttk.Frame(self.tabs, padding=14)
+        self.monthly_tab = ttk.Frame(self.tabs, padding=14)
         self.tabs.add(self.employee_tab, text="Employee Master")
-        self.tabs.add(self.attendance_tab, text="Attendance")
+        self.tabs.add(self.attendance_tab, text="Daily Attendance")
+        self.tabs.add(self.monthly_tab, text="Monthly Attendance")
         self.tabs.add(self.payroll_tab, text="Payroll & Payslips")
         self.build_employees()
         self.build_attendance()
+        self.build_monthly_attendance()
         self.build_payroll()
 
     def tree(self, parent, columns, headings, widths=None):
@@ -108,7 +114,8 @@ class PayrollApp(tk.Tk):
         actions = ttk.Frame(self.employee_tab); actions.pack(fill="x", pady=8)
         ttk.Button(actions, text="Save employee", command=self.save_employee).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Clear form", command=self.clear_employee).pack(side="left")
-        ttk.Button(actions, text="Deactivate selected", command=self.deactivate_employee).pack(side="left", padx=8)
+        ttk.Button(actions, text="Remove selected", command=self.deactivate_employee).pack(side="left", padx=8)
+        ttk.Label(actions, text="Select a row to load it for editing. Remove keeps historical records.").pack(side="left", padx=10)
         self.employee_tree = self.tree(self.employee_tab,
             ("id","name","department","designation","salary","status"),
             ("Employee ID","Name","Department","Designation","Monthly Gross","Status"),
@@ -190,6 +197,48 @@ class PayrollApp(tk.Tk):
                 ON CONFLICT(emp_id,work_date) DO UPDATE SET status=excluded.status""",(emp,work_date,status))
         self.refresh_attendance()
 
+    def build_monthly_attendance(self):
+        ttk.Label(self.monthly_tab,text="Monthly attendance register",font=("Segoe UI",15,"bold")).pack(anchor="w")
+        row=ttk.Frame(self.monthly_tab); row.pack(fill="x",pady=10)
+        now=date.today()
+        self.ma_month=self.field(row,"Month (1-12)",str(now.month))
+        self.ma_year=self.field(row,"Year",str(now.year))
+        ttk.Button(row,text="Load monthly register",command=self.refresh_monthly_attendance).pack(side="left",padx=8,pady=18)
+        ttk.Label(self.monthly_tab,text="P = Present | A = Absent | PL = Paid Leave | WO = Weekly Off | H = Holiday").pack(anchor="w")
+        frame=ttk.Frame(self.monthly_tab); frame.pack(fill="both",expand=True,pady=(8,0))
+        self.month_tree=ttk.Treeview(frame,show="headings")
+        sy=ttk.Scrollbar(frame,orient="vertical",command=self.month_tree.yview)
+        sx=ttk.Scrollbar(frame,orient="horizontal",command=self.month_tree.xview)
+        self.month_tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set)
+        self.month_tree.pack(side="top",fill="both",expand=True)
+        sx.pack(side="bottom",fill="x"); sy.pack(side="right",fill="y")
+
+    def refresh_monthly_attendance(self):
+        try:
+            month,year=int(self.ma_month.get()),int(self.ma_year.get())
+            if month<1 or month>12 or year<2000 or year>2100: raise ValueError()
+        except ValueError:
+            messagebox.showwarning("Period","Enter a valid month and year."); return
+        days=monthrange(year,month)[1]
+        cols=["emp_id","name"]+[str(d) for d in range(1,days+1)]+["P","A","PL","WO","H","Payable"]
+        self.month_tree["columns"]=cols
+        for col in cols:
+            self.month_tree.heading(col,text=col if col not in ("emp_id","name") else ("Employee ID" if col=="emp_id" else "Employee"))
+            self.month_tree.column(col,width=95 if col in ("emp_id","name") else 48,stretch=False,anchor="center")
+        for item in self.month_tree.get_children(): self.month_tree.delete(item)
+        start="{:04d}-{:02d}-01".format(year,month); end="{:04d}-{:02d}-{:02d}".format(year,month,days)
+        with db() as conn:
+            emps=conn.execute("SELECT emp_id,name FROM employees ORDER BY active DESC,emp_id").fetchall()
+            records=conn.execute("SELECT emp_id,work_date,status FROM attendance WHERE work_date BETWEEN ? AND ?",(start,end)).fetchall()
+        lookup={(r["emp_id"],int(r["work_date"][-2:])):r["status"] for r in records}
+        codes={"Present":"P","Absent":"A","Paid Leave":"PL","Weekly Off":"WO","Holiday":"H"}
+        for e in emps:
+            statuses=[lookup.get((e["emp_id"],d),"") for d in range(1,days+1)]
+            counts={s:statuses.count(s) for s in ("Present","Absent","Paid Leave","Weekly Off","Holiday")}
+            payable=sum(counts[s] for s in ("Present","Paid Leave","Weekly Off","Holiday"))
+            vals=[e["emp_id"],e["name"]]+[codes.get(s,"") for s in statuses]+[counts["Present"],counts["Absent"],counts["Paid Leave"],counts["Weekly Off"],counts["Holiday"],payable]
+            self.month_tree.insert("","end",values=vals)
+
     def build_payroll(self):
         ttk.Label(self.payroll_tab,text="Monthly payroll",font=("Segoe UI",15,"bold")).pack(anchor="w")
         row=ttk.Frame(self.payroll_tab); row.pack(fill="x",pady=12)
@@ -200,10 +249,12 @@ class PayrollApp(tk.Tk):
         ttk.Button(row,text="Export selected payslip",command=self.export_payslip).pack(side="left",pady=18)
         ttk.Button(row,text="Backup database",command=self.backup).pack(side="left",padx=8,pady=18)
         ttk.Label(self.payroll_tab,text="Attendance rule: Present, Paid Leave, Weekly Off and Holiday count as payable days. Absent does not.").pack(anchor="w")
-        ttk.Label(self.payroll_tab,text="This initial version prorates monthly gross by payable calendar days. Statutory deductions are not auto-calculated.").pack(anchor="w",pady=(3,0))
-        self.pay_tree=self.tree(self.payroll_tab,("id","name","days","gross","ded","net"),
-            ("Employee ID","Name","Payable days","Gross payable","Deductions (manual)","Net payable"),
-            (120,190,120,140,160,140))
+        ttk.Label(self.payroll_tab,text="Demo assumptions: PF employee 12%, employer 13%; ESIC employee 0.75%, employer 3.25% when gross payable is up to ₹21,000. Verify current rules before live payroll.").pack(anchor="w",pady=(3,0))
+        self.esi_summary=ttk.Label(self.payroll_tab,text="ESIC eligible: 0 | Not eligible: 0 | Employee ESIC: ₹0.00 | Employer ESIC: ₹0.00",font=("Segoe UI",10,"bold"))
+        self.esi_summary.pack(anchor="w",pady=6)
+        self.pay_tree=self.tree(self.payroll_tab,("id","name","days","gross","pfemp","esemp","ded","net","pfempr","esempr"),
+            ("Employee ID","Name","Payable days","Gross","Employee PF","Employee ESIC","Other Ded.","Net Pay","Employer PF","Employer ESIC"),
+            (95,150,85,100,95,100,95,100,95,100))
         self.pay_tree.bind("<<TreeviewSelect>>",self.select_payroll)
 
     def generate_payroll(self):
@@ -224,12 +275,18 @@ class PayrollApp(tk.Tk):
                 old=c.execute("SELECT deductions FROM payroll WHERE emp_id=? AND year=? AND month=?",
                               (e["emp_id"],year,month)).fetchone()
                 deductions=float(old["deductions"]) if old else 0.0
-                net=round(gross-deductions,2)
-                c.execute("""INSERT INTO payroll(emp_id,year,month,payable_days,calendar_days,gross,deductions,net)
-                    VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(emp_id,year,month) DO UPDATE SET
-                    payable_days=excluded.payable_days,calendar_days=excluded.calendar_days,
-                    gross=excluded.gross,net=excluded.net""",
-                    (e["emp_id"],year,month,payable,total,gross,deductions,net))
+                pf_wage=min(round(gross*0.50,2),15000.0)
+                employee_pf=round(pf_wage*0.12,2)
+                employer_pf=round(pf_wage*0.13,2)
+                esi_eligible=gross<=21000
+                employee_esi=round(gross*0.0075,2) if esi_eligible else 0.0
+                employer_esi=round(gross*0.0325,2) if esi_eligible else 0.0
+                net=round(gross-deductions-employee_pf-employee_esi,2)
+                c.execute("""INSERT INTO payroll(emp_id,year,month,payable_days,calendar_days,gross,deductions,net,employee_pf,employee_esi,employer_pf,employer_esi)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(emp_id,year,month) DO UPDATE SET
+                    payable_days=excluded.payable_days,calendar_days=excluded.calendar_days,gross=excluded.gross,net=excluded.net,
+                    employee_pf=excluded.employee_pf,employee_esi=excluded.employee_esi,employer_pf=excluded.employer_pf,employer_esi=excluded.employer_esi""",
+                    (e["emp_id"],year,month,payable,total,gross,deductions,net,employee_pf,employee_esi,employer_pf,employer_esi))
         self.refresh_payroll()
         messagebox.showinfo("Payroll ready","Payroll calculated. Review attendance and enter any approved deductions before issuing payslips.")
 
@@ -246,10 +303,10 @@ class PayrollApp(tk.Tk):
             messagebox.showwarning("Invalid","Enter a non-negative number.");return
         period=(int(self.p_year.get()),int(self.p_month.get()))
         with db() as c:
-            r=c.execute("SELECT gross FROM payroll WHERE emp_id=? AND year=? AND month=?", (emp_id,*period)).fetchone()
+            r=c.execute("SELECT gross,employee_pf,employee_esi FROM payroll WHERE emp_id=? AND year=? AND month=?", (emp_id,*period)).fetchone()
             if r:
                 c.execute("UPDATE payroll SET deductions=?,net=? WHERE emp_id=? AND year=? AND month=?",
-                          (deduction,round(r["gross"]-deduction,2),emp_id,*period))
+                          (deduction,round(r["gross"]-deduction-r["employee_pf"]-r["employee_esi"],2),emp_id,*period))
         self.refresh_payroll()
 
     def export_payslip(self):
@@ -273,9 +330,13 @@ class PayrollApp(tk.Tk):
         <p><b>Department:</b> {r['department'] or ''} &nbsp; <b>Designation:</b> {r['designation'] or ''}</p>
         <table><tr><th>Payable days</th><td>{r['payable_days']} / {r['calendar_days']}</td></tr>
         <tr><th>Gross payable</th><td>INR {r['gross']:.2f}</td></tr>
-        <tr><th>Approved deductions</th><td>INR {r['deductions']:.2f}</td></tr>
-        <tr><th>Net payable</th><td><b>INR {r['net']:.2f}</b></td></tr></table>
-        <p class="muted">Generated by FinValue HR & Payroll. Verify all payroll inputs before payment.</p>
+        <tr><th>Employee PF</th><td>INR {r['employee_pf']:.2f}</td></tr>
+        <tr><th>Employee ESIC</th><td>INR {r['employee_esi']:.2f}</td></tr>
+        <tr><th>Other approved deductions</th><td>INR {r['deductions']:.2f}</td></tr>
+        <tr><th>Net payable</th><td><b>INR {r['net']:.2f}</b></td></tr>
+        <tr><th>Employer PF</th><td>INR {r['employer_pf']:.2f}</td></tr>
+        <tr><th>Employer ESIC</th><td>INR {r['employer_esi']:.2f}</td></tr></table>
+        <p class="muted">Illustrative assumptions only. Verify applicable statutory rules and wage definitions before payment.</p>
         </body></html>"""
         with open(path,"w",encoding="utf-8") as f:f.write(html)
         messagebox.showinfo("Exported",f"Payslip saved:\n{path}\nOpen it in a browser and print to PDF if required.")
@@ -317,7 +378,13 @@ class PayrollApp(tk.Tk):
             FROM payroll p JOIN employees e ON e.emp_id=p.emp_id
             WHERE p.year=? AND p.month=? ORDER BY p.emp_id""",(year,month)).fetchall()
         for r in rows:self.pay_tree.insert("","end",values=(r["emp_id"],r["name"],r["payable_days"],
-            f"{r['gross']:.2f}",f"{r['deductions']:.2f}",f"{r['net']:.2f}"))
+            f"{r['gross']:.2f}",f"{r['employee_pf']:.2f}",f"{r['employee_esi']:.2f}",
+            f"{r['deductions']:.2f}",f"{r['net']:.2f}",f"{r['employer_pf']:.2f}",f"{r['employer_esi']:.2f}"))
+        with db() as conn:
+            summary=conn.execute("SELECT COUNT(*) eligible,COALESCE(SUM(employee_esi),0) emp,COALESCE(SUM(employer_esi),0) empr FROM payroll WHERE year=? AND month=? AND gross<=21000",(year,month)).fetchone()
+            active=conn.execute("SELECT COUNT(*) FROM employees WHERE active=1").fetchone()[0]
+        self.esi_summary.config(text=f"ESIC eligible: {summary['eligible']} | Not eligible: {active-summary['eligible']} | Employee ESIC: ₹{summary['emp']:.2f} | Employer ESIC: ₹{summary['empr']:.2f}")
+        self.refresh_monthly_attendance()
 
 def simpledialog_prompt(parent,title,prompt,initial):
     import tkinter.simpledialog as sd
