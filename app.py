@@ -138,8 +138,9 @@ class PayrollApp(tk.Tk):
     def save_employee(self):
         emp_id, name = self.eid.get().strip().upper(), self.ename.get().strip()
         department = self.dept.get().strip()
-        if not emp_id or not name or not department:
-            messagebox.showwarning("Required", "Employee ID, full name and Department are required."); return
+        joining_date = self.doj.get().strip()
+        if not emp_id or not name or not department or not joining_date:
+            messagebox.showwarning("Required", "Employee ID, full name, Department and Date of Joining are required."); return
         raw_salary = self.salary.get().strip().replace("₹", "").replace(",", "").replace(" ", "")
         try:
             salary = float(raw_salary or "0")
