@@ -59,10 +59,18 @@ class PayrollApp(tk.Tk):
     def build_ui(self):
         header = tk.Frame(self, bg=NAVY, height=76)
         header.pack(fill="x")
-        tk.Label(header, text=APP_NAME, bg=NAVY, fg="white",
-                 font=("Segoe UI", 20, "bold")).pack(anchor="w", padx=24, pady=(12, 0))
+        brand_row = tk.Frame(header, bg=NAVY)
+        brand_row.pack(fill="x", padx=22, pady=(9, 0))
+        tk.Label(brand_row, text="FV", bg="#FFFFFF", fg=NAVY,
+                 font=("Segoe UI", 14, "bold"), width=4, height=2).pack(side="left", padx=(0, 12))
+        brand_text = tk.Frame(brand_row, bg=NAVY)
+        brand_text.pack(side="left", fill="x", expand=True)
+        tk.Label(brand_text, text=APP_NAME, bg=NAVY, fg="white",
+                 font=("Segoe UI", 18, "bold")).pack(anchor="w")
+        tk.Label(brand_text, text="Manish Gupta  |  HR Admin  |  FinValue Advisors",
+                 bg=NAVY, fg="#C8D7E8", font=("Segoe UI", 9)).pack(anchor="w")
         tk.Label(header, text="Employee records  |  Attendance  |  Payroll  |  Payslips",
-                 bg=NAVY, fg="#C8D7E8", font=("Segoe UI", 9)).pack(anchor="w", padx=26)
+                 bg=NAVY, fg="#C8D7E8", font=("Segoe UI", 9)).pack(anchor="w", padx=26, pady=(2, 5))
         self.tabs = ttk.Notebook(self)
         self.tabs.pack(fill="both", expand=True, padx=18, pady=16)
         self.employee_tab = ttk.Frame(self.tabs, padding=14)
