@@ -2,7 +2,16 @@
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14243a"><title>FinValue HR & Payroll</title><link rel="manifest" href="manifest.json">
 <style>
 :root{--navy:#14243a;--blue:#245783;--bg:#f3f6fa;--muted:#66758a;--line:#e5eaf0;--green:#237345;--red:#a33b3b}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px Arial,sans-serif;color:#182638}.top{background:var(--navy);color:white;padding:16px 18px 20px;border-radius:0 0 20px 20px}.brandrow{display:flex;align-items:center;gap:11px}.brandmark{width:43px;height:43px;border-radius:10px;background:#fff;color:var(--navy);display:grid;place-items:center;font-size:17px;font-weight:800;flex:none}.brand{font-size:19px;font-weight:700}.sub{font-size:12px;color:#c7d5e5;margin-top:5px}.adminname{font-size:12px;color:#fff;margin-top:5px;font-weight:600}.wrap{max-width:760px;margin:auto;padding:15px}.welcome{font-size:20px;font-weight:700;margin:8px 0 5px}.muted{color:var(--muted);font-size:12px}.role,.nav{display:flex;gap:7px;overflow:auto;margin:14px 0}.role button,.nav button{border:0;border-radius:9px;padding:10px 13px;background:#e6edf5;color:var(--navy);font-weight:600;white-space:nowrap}.role button.active,.nav button.active{background:var(--blue);color:white}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:white;border:1px solid var(--line);border-radius:13px;padding:14px;box-shadow:0 2px 8px #14243a08}.label{color:var(--muted);font-size:12px}.num{font-size:24px;font-weight:700;margin-top:7px}.section{font-weight:700;margin:19px 0 9px}.panel{display:none}.panel.active{display:block}.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.pill{font-size:11px;background:#e8f5ed;color:var(--green);border-radius:20px;padding:5px 8px;white-space:nowrap}.pill.red{background:#faeaea;color:var(--red)}.primary,.secondary{border:0;border-radius:9px;padding:11px 14px;font-weight:700;margin-top:10px}.primary{background:var(--blue);color:white;width:100%}.secondary{background:#e6edf5;color:var(--navy)}.field{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;margin:6px 0 11px;background:white}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}.tablewrap{overflow:auto}.hint{font-size:11px;line-height:1.5;color:var(--muted);margin-top:15px}.pay{font-weight:700;white-space:nowrap}.actions{display:flex;gap:5px}.smallbtn{border:0;border-radius:6px;padding:7px 9px;background:#e6edf5;color:var(--navy);font-size:11px;font-weight:700}.danger{background:#faeaea;color:#a33b3b}.profilehead{display:flex;align-items:center;gap:12px}.avatar{width:42px;height:42px;border-radius:50%;background:#e6edf5;display:grid;place-items:center;font-weight:700;color:var(--navy)}@media(min-width:600px){.grid{grid-template-columns:repeat(4,1fr)}}
-@media print{body *{visibility:hidden!important}#payslip .slip-paper,#payslip .slip-paper *{visibility:visible!important}#payslip .slip-paper{position:absolute;left:0;top:0;width:100%;box-shadow:none;border:0;margin:0;padding:0}#payslip button{display:none!important}@page{size:A4;margin:15mm}}</style></head><body><header class="top"><div class="brandrow"><div class="brandmark">FV</div><div><div class="brand">FinValue HR & Payroll</div><div class="sub">People • Attendance • Payroll</div><div class="adminname">Manish Gupta · HR Admin</div></div></div></header><main class="wrap">
+@media print{body *{visibility:hidden!important}#payslip .slip-paper,#payslip .slip-paper *{visibility:visible!important}#payslip .slip-paper{position:absolute;left:0;top:0;width:100%;box-shadow:none;border:0;margin:0;padding:0}#payslip button{display:none!important}@page{size:A4;margin:15mm}}
+.pin-lock{position:fixed;inset:0;z-index:99999;background:#f3f6fa;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Arial,sans-serif}
+.pin-card{width:100%;max-width:370px;background:#fff;border:1px solid #e5eaf0;border-radius:18px;padding:26px;box-shadow:0 12px 40px #14243a20;text-align:center}
+.pin-logo{width:54px;height:54px;border-radius:13px;background:#14243a;color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;margin:0 auto 16px}
+.pin-card h2{margin:0 0 8px;color:#14243a}.pin-card p{font-size:13px;color:#66758a;line-height:1.5}
+.pin-input{width:100%;box-sizing:border-box;padding:14px;border:1px solid #d8e0e9;border-radius:10px;text-align:center;font-size:24px;letter-spacing:9px;margin:12px 0}
+.pin-button{width:100%;border:0;border-radius:10px;background:#245783;color:#fff;padding:13px;font-size:15px;font-weight:700}
+.pin-error{min-height:20px;color:#a33b3b;font-size:12px;margin-top:10px}
+body.pin-locked{overflow:hidden}
+</style></head><body><div id="pinLock" class="pin-lock"><div class="pin-card"><div class="pin-logo">FV</div><h2>FinValue HR & Payroll</h2><p>यह Demo Dashboard PIN से सुरक्षित है। आगे बढ़ने के लिए 6 अंकों का PIN डालें।</p><form id="pinForm"><input id="dashboardPin" class="pin-input" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="••••••" aria-label="6 digit PIN" required><button class="pin-button" id="pinSubmit" type="submit">Unlock Dashboard</button></form><div id="pinError" class="pin-error"></div></div></div><header class="top"><div class="brandrow"><div class="brandmark">FV</div><div><div class="brand">FinValue HR & Payroll</div><div class="sub">People • Attendance • Payroll</div><div class="adminname">Manish Gupta · HR Admin</div></div></div></header><main class="wrap">
 <div class="welcome" id="welcome">Welcome, Manish Gupta</div><div class="muted">HR Admin · FinValue Advisors</div>
 <div class="role"><button id="admin" class="active" onclick="setRole('admin')">HR / Admin</button><button id="staff" onclick="setRole('staff')">Employee View</button></div>
 <div class="nav"><button class="active" onclick="show('home',this)">Dashboard</button><button onclick="show('employees',this)">Employees</button><button onclick="show('attendance',this)">Attendance</button><button onclick="show('payroll',this)">Payroll</button><button onclick="show('profile',this)">My Profile</button></div>
@@ -113,4 +122,31 @@ function removeEmployee(id){
 function renderPayroll(){const all=people.map(p=>salaryBreakdown(p)),eligible=all.filter(s=>s.esiEligible);document.getElementById("esiCount").textContent=eligible.length;document.getElementById("esiNotEligible").textContent=people.length-eligible.length;document.getElementById("esiEmployeeTotal").textContent=money(eligible.reduce((a,s)=>a+s.esiEmployee,0));document.getElementById("esiEmployerTotal").textContent=money(eligible.reduce((a,s)=>a+s.esiEmployer,0));document.getElementById("payRows").innerHTML=people.map(p=>{const s=salaryBreakdown(p);return `<tr><td>${p[1]}</td><td>${money(s.gross)}</td><td>${money(s.pfEmployee)}</td><td>${s.esiEligible?money(s.esiEmployee):"₹0 (NA)"}</td><td>${money(s.other)}</td><td class="pay">${money(s.net)}</td><td>${money(s.pfEmployer)}</td><td>${s.esiEligible?money(s.esiEmployer):"₹0 (NA)"}</td></tr>`}).join("")}
 
 renderEmployees();renderAttendance();renderPayroll();fillSelects();
+
+(function(){
+ const lock=document.getElementById("pinLock");
+ const form=document.getElementById("pinForm");
+ const field=document.getElementById("dashboardPin");
+ const error=document.getElementById("pinError");
+ const submit=document.getElementById("pinSubmit");
+ const endpoint="https://cvtwaudcdpmuewaodlhg.supabase.co/functions/v1/demo-dashboard-pin";
+ const apiKey="sb_publishable_PgQdwwGJev4dK4C6E58jsQ_ksr2glrS";
+ function unlock(){lock.style.display="none";document.body.classList.remove("pin-locked");}
+ if(sessionStorage.getItem("finvalue_demo_pin_ok")==="yes"){unlock();return;}
+ document.body.classList.add("pin-locked");
+ form.addEventListener("submit",async function(e){
+  e.preventDefault();
+  const pin=field.value.trim();
+  if(!/^[0-9]{6}$/.test(pin)){error.textContent="कृपया 6 अंकों का PIN डालें।";return;}
+  submit.disabled=true;submit.textContent="Checking…";error.textContent="";
+  try{
+   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":apiKey},body:JSON.stringify({pin})});
+   const result=await response.json();
+   if(!response.ok||!result.ok)throw new Error(result.message||"गलत PIN।");
+   sessionStorage.setItem("finvalue_demo_pin_ok","yes");unlock();
+  }catch(err){error.textContent=err.message==="Failed to fetch"?"कनेक्शन नहीं हो पाया। इंटरनेट जाँचें।":err.message;field.value="";field.focus();}
+  finally{submit.disabled=false;submit.textContent="Unlock Dashboard";}
+ });
+ field.focus();
+})();
 </script></body></html>
