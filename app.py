@@ -33,7 +33,10 @@ def db():
         deductions REAL NOT NULL DEFAULT 0, net REAL NOT NULL,
         UNIQUE(emp_id, year, month),
         FOREIGN KEY(emp_id) REFERENCES employees(emp_id))""")
-    employee_cols={r["name"] for r in conn.execute("PRAGMA table_info(employees)").fetchall()}\n    for col in ("uan","esic_ip"):\n        if col not in employee_cols: conn.execute("ALTER TABLE employees ADD COLUMN {} TEXT".format(col))\n    payroll_cols={r["name"] for r in conn.execute("PRAGMA table_info(payroll)").fetchall()}
+    employee_cols={r["name"] for r in conn.execute("PRAGMA table_info(employees)").fetchall()}
+    for col in ("uan","esic_ip"):
+        if col not in employee_cols: conn.execute("ALTER TABLE employees ADD COLUMN {} TEXT".format(col))
+    payroll_cols={r["name"] for r in conn.execute("PRAGMA table_info(payroll)").fetchall()}
     for col, definition in {"employee_pf":"REAL NOT NULL DEFAULT 0","employee_esi":"REAL NOT NULL DEFAULT 0","employer_pf":"REAL NOT NULL DEFAULT 0","employer_esi":"REAL NOT NULL DEFAULT 0"}.items():
         if col not in payroll_cols: conn.execute("ALTER TABLE payroll ADD COLUMN {} {}".format(col,definition))
     conn.commit()
