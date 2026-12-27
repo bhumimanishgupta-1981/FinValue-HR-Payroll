@@ -20,7 +20,7 @@ def db():
     conn.execute("""CREATE TABLE IF NOT EXISTS employees (
         emp_id TEXT PRIMARY KEY, name TEXT NOT NULL, department TEXT,
         designation TEXT, doj TEXT, monthly_gross REAL NOT NULL DEFAULT 0,
-        bank_account TEXT, ifsc TEXT, active INTEGER NOT NULL DEFAULT 1)""")
+        bank_account TEXT, ifsc TEXT, uan TEXT, esic_ip TEXT, active INTEGER NOT NULL DEFAULT 1)""")
     conn.execute("""CREATE TABLE IF NOT EXISTS attendance (
         id INTEGER PRIMARY KEY AUTOINCREMENT, emp_id TEXT NOT NULL,
         work_date TEXT NOT NULL, status TEXT NOT NULL,
@@ -33,7 +33,7 @@ def db():
         deductions REAL NOT NULL DEFAULT 0, net REAL NOT NULL,
         UNIQUE(emp_id, year, month),
         FOREIGN KEY(emp_id) REFERENCES employees(emp_id))""")
-    payroll_cols={r["name"] for r in conn.execute("PRAGMA table_info(payroll)").fetchall()}
+    employee_cols={r["name"] for r in conn.execute("PRAGMA table_info(employees)").fetchall()}\n    for col in ("uan","esic_ip"):\n        if col not in employee_cols: conn.execute("ALTER TABLE employees ADD COLUMN {} TEXT".format(col))\n    payroll_cols={r["name"] for r in conn.execute("PRAGMA table_info(payroll)").fetchall()}
     for col, definition in {"employee_pf":"REAL NOT NULL DEFAULT 0","employee_esi":"REAL NOT NULL DEFAULT 0","employer_pf":"REAL NOT NULL DEFAULT 0","employer_esi":"REAL NOT NULL DEFAULT 0"}.items():
         if col not in payroll_cols: conn.execute("ALTER TABLE payroll ADD COLUMN {} {}".format(col,definition))
     conn.commit()
@@ -123,7 +123,7 @@ class PayrollApp(tk.Tk):
         self.doj = self.field(row2, "Date of joining (YYYY-MM-DD)")
         self.salary = self.field(row2, "Monthly gross salary", "0")
         self.bank = self.field(row2, "Bank account")
-        self.ifsc = self.field(row2, "IFSC")
+        self.ifsc = self.field(row2, "IFSC")\n        row3 = ttk.Frame(self.employee_tab); row3.pack(fill="x")\n        self.uan = self.field(row3, "UAN Number (12 digits)")\n        self.esic_ip = self.field(row3, "ESIC IP Number")
         actions = ttk.Frame(self.employee_tab); actions.pack(fill="x", pady=8)
         ttk.Button(actions, text="Save employee", command=self.save_employee).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Clear form", command=self.clear_employee).pack(side="left")
@@ -137,7 +137,7 @@ class PayrollApp(tk.Tk):
 
     def clear_employee(self):
         self.editing_emp_id = None
-        for e in (self.eid,self.ename,self.designation,self.doj,self.salary,self.bank,self.ifsc):
+        for e in (self.eid,self.ename,self.designation,self.doj,self.salary,self.bank,self.ifsc,self.uan,self.esic_ip):
             e.delete(0,"end")
         self.dept.set("")
         self.eid.configure(state="normal")
@@ -166,15 +166,15 @@ class PayrollApp(tk.Tk):
             with db() as c:
                 if self.editing_emp_id is None:
                     c.execute("""INSERT INTO employees
-                        (emp_id,name,department,designation,doj,monthly_gross,bank_account,ifsc,active)
-                        VALUES (?,?,?,?,?,?,?,?,1)""",
+                        (emp_id,name,department,designation,doj,monthly_gross,bank_account,ifsc,uan,esic_ip,active)
+                        VALUES (?,?,?,?,?,?,?,?,?,?,1)""",
                         (emp_id,name,department,self.designation.get().strip(),
-                         self.doj.get().strip(),salary,self.bank.get().strip(),self.ifsc.get().strip()))
+                         self.doj.get().strip(),salary,self.bank.get().strip(),self.ifsc.get().strip(),self.uan.get().strip(),self.esic_ip.get().strip()))
                 else:
                     c.execute("""UPDATE employees SET name=?,department=?,designation=?,doj=?,
-                        monthly_gross=?,bank_account=?,ifsc=?,active=1 WHERE emp_id=?""",
+                        monthly_gross=?,bank_account=?,ifsc=?,uan=?,esic_ip=?,active=1 WHERE emp_id=?""",
                         (name,department,self.designation.get().strip(),self.doj.get().strip(),
-                         salary,self.bank.get().strip(),self.ifsc.get().strip(),self.editing_emp_id))
+                         salary,self.bank.get().strip(),self.ifsc.get().strip(),self.uan.get().strip(),self.esic_ip.get().strip(),self.editing_emp_id))
             self.refresh_all(); self.clear_employee()
             messagebox.showinfo("Saved", "Employee record saved successfully.")
         except sqlite3.Error as ex:
@@ -189,8 +189,8 @@ class PayrollApp(tk.Tk):
             self.clear_employee()
             self.editing_emp_id = r["emp_id"]
             self.eid.configure(state="normal")
-            for e,v in zip((self.eid,self.ename,self.dept,self.designation,self.doj,self.salary,self.bank,self.ifsc),
-                (r["emp_id"],r["name"],r["department"],r["designation"],r["doj"],r["monthly_gross"],r["bank_account"],r["ifsc"])):
+            for e,v in zip((self.eid,self.ename,self.dept,self.designation,self.doj,self.salary,self.bank,self.ifsc,self.uan,self.esic_ip),
+                (r["emp_id"],r["name"],r["department"],r["designation"],r["doj"],r["monthly_gross"],r["bank_account"],r["ifsc"],r["uan"],r["esic_ip"])):
                 if isinstance(e, ttk.Combobox): e.set(str(v or ""))
                 else: e.delete(0,"end"); e.insert(0,str(v or ""))
 
